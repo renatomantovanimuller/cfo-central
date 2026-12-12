@@ -17,7 +17,7 @@ import os
 import re
 import sys
 from contextlib import contextmanager
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Iterator, Literal
 
@@ -245,6 +245,28 @@ def saude_dados(rodar_agora: bool = False) -> dict:
         out = latest(db) or {"status": "sem execução ainda"}
     out.pop("historico", None)
     return _plain(out)
+
+
+@mcp.tool()
+def guia() -> dict:
+    """Guia do CFO: fatos do dia já conferidos, em linguagem simples. `manchete` = quanto ainda dá para gastar no mês;
+    `itens` = o que importa agora (nivel importante > atencao > info > bom, cada um com id, título, texto e valores);
+    `proximos` = vencimentos e recorrências dos próximos 10 dias. É a base do resumo diário (`publicar_briefing`)."""
+    from app.analytics.guia import guia as G
+    with _db() as db:
+        out = G(db)
+    return _plain(out)
+
+
+@mcp.tool()
+def publicar_briefing(resumo: str, itens: list[dict] | None = None) -> dict:
+    """Publica o resumo do dia que aparece no Painel ("Seu CFO hoje"). `resumo`: 2 a 4 frases, calmas e diretas.
+    `itens`: [{"id": <id de guia>, "texto": <reescrita curta, opcional>}] na ordem de prioridade que você escolher.
+    Só aceita ids existentes em `guia` e valores em R$ que aparecem nos fatos (formato R$ 1.234,56); se recusar,
+    a resposta lista o que corrigir. Não altera nenhum lançamento."""
+    from app.analytics.guia import publicar_briefing as P
+    with _db() as db:
+        return _plain(P(db, resumo, itens, autor=ACTOR))
 
 
 @mcp.tool()
@@ -543,7 +565,9 @@ def _rule_body(padrao: str, campo: str, operador: str, categoria: str | None, ti
 
 
 @mcp.tool()
-def simular_regra(padrao: str, campo: Literal["description", "merchant", "cnpj", "pluggy_category", "mcc", "account"] = "description",
+def simular_regra(padrao: str,
+                  campo: Literal["description", "merchant", "merchant_id", "cnpj", "pluggy_category", "mcc",
+                                 "account"] = "description",
                   operador: Literal["contains", "equals", "starts", "regex"] = "contains",
                   sentido: Literal["in", "out"] | None = None, valor_min: float | None = None,
                   valor_max: float | None = None) -> dict:
@@ -555,7 +579,8 @@ def simular_regra(padrao: str, campo: Literal["description", "merchant", "cnpj",
 
 @mcp.tool()
 def criar_regra(padrao: str, categoria: str | None = None, tipo: str | None = None,
-                campo: Literal["description", "merchant", "cnpj", "pluggy_category", "mcc", "account"] = "description",
+                campo: Literal["description", "merchant", "merchant_id", "cnpj", "pluggy_category", "mcc",
+                               "account"] = "description",
                 operador: Literal["contains", "equals", "starts", "regex"] = "contains",
                 sentido: Literal["in", "out"] | None = None, valor_min: float | None = None,
                 valor_max: float | None = None, nome: str | None = None, prioridade: int = 100) -> dict:
@@ -633,6 +658,131 @@ def sincronizar(completo: bool = False) -> dict:
 def reconstruir_razao() -> dict:
     """Reprocessa conciliação, categorização, revisões e snapshots (sem chamar a Pluggy)."""
     return _rebuild()
+
+
+# ------------------------------------------------------------------ Life OS: o dia, agenda, tarefas, pessoas
+@mcp.tool()
+def resumo_compacto() -> dict:
+    """O dia em poucas linhas (use primeiro; gasta pouco contexto): quanto dá para gastar, patrimônio, reserva,
+    compromissos de hoje, tarefas pendentes, aniversários da semana, vencimentos de 7 dias e decisões pendentes.
+    Só peça `hoje`, `dre` etc. se precisar de detalhe."""
+    from app.analytics.hoje import today_view
+    with _db() as db:
+        v = today_view(db)
+    inv, vida = v["inventario"], v.get("vida") or {}
+    r = lambda x: None if x is None else round(x)  # noqa: E731 - reais inteiros bastam para um resumo
+    return _plain({
+        "data": v["data"],
+        "dinheiro": {"pode_gastar_hoje": r(inv["pode_gastar_hoje"]), "pode_gastar_mes": r(inv["pode_gastar_mes"]),
+                     "patrimonio": r(inv["patrimonio_liquido"]), "disponivel_1_dia": r(inv["disponivel_1_dia"]),
+                     "reserva_meses": inv["reserva"]["meses"] and round(inv["reserva"]["meses"], 1),
+                     "saude": inv["saude"] and inv["saude"]["nota"]},
+        "agenda_hoje": [f"{x.get('hora') or 'dia todo'} {x['titulo']}" for x in vida.get("agenda_hoje", [])],
+        "tarefas": [f"[{x['id']}] {x['titulo']}" + (" (atrasada)" if x["status"] == "atrasada" else "")
+                    for x in vida.get("tarefas", [])],
+        "aniversarios": [f"{x['data']} {x['titulo']}" for x in vida.get("aniversarios", [])],
+        "vencimentos_7d": [f"{x['data']} {x['descricao']} {r(x['valor'])}" for x in v["proximos_7_dias"]],
+        "decisoes_pendentes": next((m["detalhe"] for m in v["missoes"] if m["id"] == "decisoes" and not m["feito"]), None),
+    })
+
+
+@mcp.tool()
+def hoje() -> dict:
+    """Tela Hoje em JSON: missões com XP, dinheiro do dia (pode gastar hoje, reserva, bolsos), novidades,
+    ontem, próximos 7 dias e `vida` (compromissos de hoje e amanhã, tarefas pendentes, aniversários da semana)."""
+    from app.analytics.hoje import today_view
+    with _db() as db:
+        return _plain(today_view(db))
+
+
+@mcp.tool()
+def agenda(de: str | None = None, ate: str | None = None, incluir_dinheiro: bool = True) -> dict:
+    """Agenda unificada de `de` a `ate` (AAAA-MM-DD; padrão: hoje + 14 dias): compromissos, aniversários,
+    tarefas com data e, se `incluir_dinheiro`, faturas e contas fixas. Cada item tem `tipo`."""
+    from app.life.service import agenda as A
+    from app.utils.time import today_brt
+    a = date.fromisoformat(de) if de else today_brt()
+    b = date.fromisoformat(ate) if ate else a + timedelta(days=14)
+    with _db() as db:
+        return _plain({"de": a, "ate": b, "itens": A(db, a, b, incluir_dinheiro)})
+
+
+@mcp.tool()
+def adicionar_compromisso(titulo: str, data: str, hora: str | None = None, hora_fim: str | None = None,
+                          local: str | None = None, area: str = "pessoal",
+                          recorrencia: Literal["none", "daily", "weekly", "monthly", "yearly"] = "none",
+                          intervalo: int = 1, notas: str | None = None) -> dict:
+    """Cria um compromisso na agenda. `data` AAAA-MM-DD, `hora` HH:MM (vazio = dia inteiro).
+    `area`: pessoal, casa, trabalho, saude, financas, familia, estudos."""
+    from app.life.service import create_event, event_dict
+    with _db() as db:
+        try:
+            e = create_event(db, {"titulo": titulo, "data": data, "hora": hora, "hora_fim": hora_fim, "local": local,
+                                  "area": area, "recorrencia": recorrencia, "intervalo": intervalo, "notas": notas},
+                             source=ACTOR)
+        except ValueError as ex:
+            return _err(str(ex))
+        return _plain(event_dict(e))
+
+
+@mcp.tool()
+def tarefas() -> dict:
+    """Quadro de tarefas: `hoje` (atrasadas + do dia), `proximas`, `sem_data`, `rotinas` e `concluidas` recentes."""
+    from app.life.service import tasks_board
+    with _db() as db:
+        return _plain(tasks_board(db))
+
+
+@mcp.tool()
+def adicionar_tarefa(titulo: str, data: str | None = None, area: str = "pessoal", prioridade: int = 2,
+                     recorrencia: Literal["none", "daily", "weekly", "monthly", "yearly"] = "none",
+                     intervalo: int = 1, notas: str | None = None) -> dict:
+    """Cria tarefa ou rotina. Rotina = `recorrencia` diferente de none (ex.: lavar roupa a cada 4 dias =
+    daily + intervalo 4). `prioridade` 1 alta, 2 normal, 3 baixa."""
+    from app.life.service import create_task, task_dict
+    from app.utils.time import today_brt
+    with _db() as db:
+        try:
+            t = create_task(db, {"titulo": titulo, "data": data, "area": area, "prioridade": prioridade,
+                                 "recorrencia": recorrencia, "intervalo": intervalo, "notas": notas}, source=ACTOR)
+        except ValueError as ex:
+            return _err(str(ex))
+        return _plain(task_dict(t, today_brt()))
+
+
+@mcp.tool()
+def concluir_tarefa(id: int) -> dict:
+    """Marca a tarefa como feita (rotina: registra hoje e agenda a próxima). Use `tarefas` para achar o id."""
+    from app.life.service import complete_task
+    from app.models import LifeTask
+    with _db() as db:
+        t = db.get(LifeTask, id)
+        if t is None:
+            return _err(f"tarefa {id} não existe")
+        return _plain(complete_task(db, t))
+
+
+@mcp.tool()
+def pessoas() -> list[dict]:
+    """Pessoas cadastradas, ordenadas pelo próximo aniversário (com dias que faltam e idade, se o ano for conhecido)."""
+    from app.life.service import people_list
+    with _db() as db:
+        return _plain(people_list(db))
+
+
+@mcp.tool()
+def adicionar_pessoa(nome: str, aniversario: str | None = None, relacao: str | None = None,
+                     prioridade: Literal["alta", "normal"] = "normal", notas: str | None = None) -> dict:
+    """Cadastra alguém. `aniversario`: AAAA-MM-DD, DD/MM/AAAA ou DD/MM (sem ano). Prioridade alta avisa na véspera."""
+    from app.life.service import create_person, person_dict
+    from app.utils.time import today_brt
+    with _db() as db:
+        try:
+            p = create_person(db, {"nome": nome, "aniversario": aniversario, "relacao": relacao,
+                                   "prioridade": prioridade, "notas": notas})
+        except ValueError as ex:
+            return _err(str(ex))
+        return _plain(person_dict(p, today_brt()))
 
 
 def main() -> None:

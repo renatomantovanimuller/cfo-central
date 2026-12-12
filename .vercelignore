@@ -1,0 +1,10 @@
+.env
+*.db
+data/
+backups/
+logs/
+tests/
+deploy/
+docs/
+*.bat
+frontend/node_modules

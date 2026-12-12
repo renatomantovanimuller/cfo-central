@@ -1,54 +1,53 @@
-/* CFO Central — tokens de design (auditoria-ux §2.1–2.3).
-   Identidade "papel de razão": verde contábil, tinta esverdeada, Archivo variável.
-   Claro por padrão; escuro por prefers-color-scheme ou por data-theme="dark" em <html>. */
-
+/* Life OS — tokens de design. Só tema claro: superfícies brancas, neutros frios, acento índigo. */
 :root {
   /* ---------- cor: superfícies e texto ---------- */
-  --bg: #f3f5f2;
-  --surface: #fbfcfa;
-  --surface-2: #eef3ef;
-  --border: #d9e0db;
-  --border-strong: #b9c6bf;
-  --text: #14231f;
-  --text-2: #4a5a55;
-  --text-3: #5f6e68;            /* ≥ 4,5:1 sobre --surface */
+  --bg: #f5f6fa;
+  --surface: #ffffff;
+  --surface-2: #f1f3f8;
+  --border: #e4e7ef;
+  --border-strong: #cfd4e0;
+  --text: #111827;
+  --text-2: #4b5563;
+  --text-3: #6b7280;            /* ≥ 4,5:1 sobre branco */
 
   /* ---------- cor: marca e semântica ---------- */
-  --brand: #0f5c4a;
-  --brand-ink: #0b4a3b;
-  --brand-soft: #dcebe4;
-  --positive: #0f6b4f;
-  --negative: #b4232c;
-  --negative-soft: #f6e1e0;
-  --warning: #8a6417;            /* texto */
-  --warning-fill: #b7862a;       /* preenchimentos, barras, pontos */
-  --warning-soft: #f4ead2;
-  --info: #2b4c7e;
-  --focus: #2b4c7e;
+  --brand: #4f46e5;
+  --brand-ink: #3730a3;
+  --brand-soft: #eef0ff;
+  --positive: #047857;
+  --negative: #be123c;
+  --negative-soft: #ffe4e9;
+  --warning: #92400e;
+  --warning-fill: #f59e0b;
+  --warning-soft: #fef3c7;
+  --info: #1d4ed8;
+  --focus: #4f46e5;
 
-  /* ---------- cor: dados (gráficos), separada da semântica de UI ---------- */
-  --viz-income: #1f7a5c;
-  --viz-expense: #c0705f;
+  /* áreas da vida (agenda e tarefas) */
+  --area-pessoal: #4f46e5; --area-casa: #0d9488; --area-trabalho: #2563eb; --area-saude: #db2777;
+  --area-financas: #059669; --area-familia: #ea580c; --area-estudos: #7c3aed;
+
+  /* ---------- cor: dados (gráficos) ---------- */
+  --viz-income: #10b981;
+  --viz-expense: #f43f5e;
   --viz-result: var(--text);
-  --viz-plan: #b7862a;
-  --viz-prior: #8a97a8;
-  --viz-invest: #2b4c7e;
-  /* categórica validada (dataviz/validate_palette.js, superfície #fbfcfa): ordem fixa, nunca reciclar;
-     3, 4 e 5 ficam abaixo de 3:1 no claro, então todo gráfico com elas leva legenda visível ou tabela */
-  --cat-1: #2a78d6; --cat-2: #eb6834; --cat-3: #1baf7a; --cat-4: #eda100;
-  --cat-5: #e87ba4; --cat-6: #008300; --cat-7: #6250d6; --cat-8: #e34948;
-  --cat-other: #8a97a8;
-  --seq-0: #eef4fc; --seq-1: #cde2fb; --seq-2: #86b6ef; --seq-3: #3987e5; --seq-4: #1c5cab;
-  --viz-div-a: #2b4c7e;          /* divergente: azul → superfície → areia */
-  --viz-div-b: #a3785a;
+  --viz-plan: #f59e0b;
+  --viz-prior: #94a3b8;
+  --viz-invest: #6366f1;
+  --cat-1: #4f46e5; --cat-2: #f97316; --cat-3: #10b981; --cat-4: #eab308;
+  --cat-5: #ec4899; --cat-6: #0ea5e9; --cat-7: #8b5cf6; --cat-8: #ef4444;
+  --cat-other: #94a3b8;
+  --seq-0: #eef2ff; --seq-1: #c7d2fe; --seq-2: #818cf8; --seq-3: #4f46e5; --seq-4: #312e81;
+  --viz-div-a: #4f46e5;
+  --viz-div-b: #f97316;
 
   /* ---------- tipografia ---------- */
-  --font-sans: "Archivo", system-ui, "Segoe UI", sans-serif;
-  --fs-hero: 40px;   --lh-hero: 1.05;   --fw-hero: 720;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fs-hero: 40px;   --lh-hero: 1.05;   --fw-hero: 700;
   --fs-kpi: 24px;    --lh-kpi: 1.15;    --fw-kpi: 650;
-  --fs-h1: 22px;     --lh-h1: 1.2;      --fw-h1: 680;
+  --fs-h1: 22px;     --lh-h1: 1.2;      --fw-h1: 700;
   --fs-h2: 15px;     --lh-h2: 1.3;      --fw-h2: 650;
-  --fs-body: 14px;   --lh-body: 1.45;
+  --fs-body: 14px;   --lh-body: 1.5;
   --fs-table: 13.5px; --lh-table: 1.35;
   --fs-label: 12.5px; --lh-label: 1.35; --fw-label: 550;
   --fs-note: 12px;   --lh-note: 1.4;
@@ -57,55 +56,18 @@
   /* ---------- espaçamento (base 4 px) ---------- */
   --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
   --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-12: 48px;
-  --gutter: 28px;                /* 16px abaixo de 860px (ver styles.css) */
+  --gutter: 32px;
   --gap-panels: var(--sp-5);
 
   /* ---------- raio e elevação ---------- */
-  --r-sm: 3px;                   /* chips */
-  --r-md: 6px;                   /* controles */
-  --r-lg: 8px;                   /* painéis */
-  --shadow-overlay: 0 8px 24px rgb(0 0 0 / .12);   /* só drawer, popover, paleta de comandos */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --shadow-card: 0 1px 2px rgb(17 24 39 / .04), 0 4px 16px rgb(17 24 39 / .04);
+  --shadow-raised: 0 2px 6px rgb(17 24 39 / .06), 0 12px 32px rgb(17 24 39 / .08);
+  --shadow-overlay: 0 16px 48px rgb(17 24 39 / .16);
 
-  /* ---------- breakpoints (referência; media queries não aceitam var()) ---------- */
   --bp-sm: 600px; --bp-md: 860px; --bp-lg: 1180px; --bp-xl: 1440px;
 
   color-scheme: light;
-}
-
-/* escuro: segue o sistema, a menos que o tema claro seja forçado */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0e1714; --surface: #13201c; --surface-2: #172a23;
-    --border: #24352f; --border-strong: #34493f;
-    --text: #e3ece7; --text-2: #a7b6b0; --text-3: #8b9a94;
-    --brand: #4fb394; --brand-ink: #7fd0b4; --brand-soft: #1b3a31;
-    --positive: #5cc49f; --negative: #f07c7c; --negative-soft: #3a1e20;
-    --warning: #d9ae55; --warning-fill: #d9ae55; --warning-soft: #3a2f17;
-    --info: #8fb0e0; --focus: #8fb0e0;
-    --viz-income: #5cc49f; --viz-expense: #e0907f; --viz-plan: #d9ae55;
-    --viz-prior: #6f7d90; --viz-invest: #8fb0e0;
-    --cat-1: #3987e5; --cat-2: #d95926; --cat-3: #199e70; --cat-4: #c98500;
-    --cat-5: #d55181; --cat-6: #008300; --cat-7: #9085e9; --cat-8: #e66767; --cat-other: #6f7d90;
-    --seq-0: #18282f; --seq-1: #1c3d63; --seq-2: #1c5cab; --seq-3: #3987e5; --seq-4: #86b6ef;
-    --viz-div-a: #8fb0e0; --viz-div-b: #c79a7c;
-    color-scheme: dark;
-  }
-}
-
-/* escuro forçado manualmente (alternância de tema virá em outra tarefa) */
-:root[data-theme="dark"] {
-  --bg: #0e1714; --surface: #13201c; --surface-2: #172a23;
-  --border: #24352f; --border-strong: #34493f;
-  --text: #e3ece7; --text-2: #a7b6b0; --text-3: #8b9a94;
-  --brand: #4fb394; --brand-ink: #7fd0b4; --brand-soft: #1b3a31;
-  --positive: #5cc49f; --negative: #f07c7c; --negative-soft: #3a1e20;
-  --warning: #d9ae55; --warning-fill: #d9ae55; --warning-soft: #3a2f17;
-  --info: #8fb0e0; --focus: #8fb0e0;
-  --viz-income: #5cc49f; --viz-expense: #e0907f; --viz-plan: #d9ae55;
-  --viz-prior: #6f7d90; --viz-invest: #8fb0e0;
-  --cat-1: #3987e5; --cat-2: #d95926; --cat-3: #199e70; --cat-4: #c98500;
-  --cat-5: #d55181; --cat-6: #008300; --cat-7: #9085e9; --cat-8: #e66767; --cat-other: #6f7d90;
-  --seq-0: #18282f; --seq-1: #1c3d63; --seq-2: #1c5cab; --seq-3: #3987e5; --seq-4: #86b6ef;
-  --viz-div-a: #8fb0e0; --viz-div-b: #c79a7c;
-  color-scheme: dark;
 }

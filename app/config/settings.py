@@ -29,6 +29,14 @@ class Settings(BaseSettings):
     frontend_dist: Path = ROOT / "frontend" / "dist"
     timezone: str = "America/Sao_Paulo"
 
+    # Nuvem (Supabase + Vercel + Cloudflare Access): tudo vazio = modo local de sempre
+    run_migrations: bool = True  # na Vercel fica false: migração roda uma vez, à mão ou no CI, nunca no cold start
+    cf_access_team_domain: str = ""  # ex.: renato.cloudflareaccess.com; com aud, toda requisição exige o JWT do Access
+    cf_access_aud: str = ""  # "Application Audience (AUD) Tag" da aplicação no Cloudflare Access
+    cf_access_emails: str = ""  # e-mails aceitos no JWT (vírgula); vazio = qualquer um que o Access deixou passar
+    cron_secret: str = ""  # Vercel Cron / pg_cron mandam "Authorization: Bearer <cron_secret>"
+    mcp_token: str = ""  # habilita /mcp (HTTP) para o Claude; mínimo 32 caracteres
+
     # Rotinas
     scheduler_enabled: bool = True
     pluggy_sync_hours: float = 4
@@ -53,6 +61,10 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     alert_email_to: str = ""  # vazio = smtp_user
     alerts_hour: int = 8      # resumo diário de alertas (horário de Brasília)
+
+    @property
+    def access_enabled(self) -> bool:
+        return bool(self.cf_access_team_domain and self.cf_access_aud)
 
     @property
     def email_enabled(self) -> bool:
