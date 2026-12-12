@@ -29,6 +29,9 @@ import ImpostoRenda from "./pages/ImpostoRenda";
 import { registerServiceWorker } from "./push";
 import Patrimony from "./pages/Patrimony";
 import Today from "./pages/Today";
+import Agenda from "./pages/Agenda";
+import Tasks from "./pages/Tasks";
+import People from "./pages/People";
 import { useOnboarding } from "./hooks/useOnboarding";
 
 const qc = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 15_000 } } });
@@ -85,6 +88,9 @@ function Gate() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home />} />
+          <Route path="agenda" element={<Agenda />} />
+          <Route path="tarefas" element={<Tasks />} />
+          <Route path="pessoas" element={<People />} />
           <Route path="painel" element={<Dashboard />} />
           <Route path="gastos" element={<Spending />} />
           <Route path="dre" element={<Dre />} />
