@@ -38,6 +38,12 @@ def guide(db: Session = Depends(get_db)) -> dict:
     return guia(db)
 
 
+@router.get("/spending")
+def spending(end: str | None = None, months: int = 1, account: str | None = None, db: Session = Depends(get_db)) -> dict:
+    from app.analytics.spending import spending_report
+    return spending_report(db, _end(end), months, account)
+
+
 @router.get("/dre")
 def dre(end: str | None = None, months: int = 12, db: Session = Depends(get_db)) -> dict:
     return S.dre(db, S.month_list(_end(end), max(1, min(months, 36))))
@@ -88,6 +94,30 @@ def portfolio(db: Session = Depends(get_db)) -> dict:
 def portfolio_realized(db: Session = Depends(get_db)) -> dict:
     from app.portfolio.realized import equity_lots, fixed_income_titles
     return {"renda_fixa": fixed_income_titles(db), "renda_variavel": equity_lots(db)}
+
+
+@router.get("/portfolio/performance")
+def portfolio_performance(years: int = 3, db: Session = Depends(get_db)) -> dict:
+    from app.portfolio.tracking import performance_report
+    return P._clean(performance_report(db, max(1, min(years, 3))))
+
+
+@router.get("/portfolio/holding/{hid}")
+def portfolio_holding(hid: str, db: Session = Depends(get_db)) -> dict:
+    from app.portfolio.tracking import holding_detail
+    return P._clean(holding_detail(db, hid))
+
+
+@router.get("/portfolio/income")
+def portfolio_income(db: Session = Depends(get_db)) -> dict:
+    from app.portfolio.income import income_report
+    return P._clean(income_report(db))
+
+
+@router.get("/portfolio/rebalance")
+def portfolio_rebalance(aporte: float | None = None, db: Session = Depends(get_db)) -> dict:
+    from app.portfolio.rebalance import suggest
+    return P._clean(suggest(db, aporte))
 
 
 @router.get("/alerts/status")
@@ -190,6 +220,12 @@ class TargetItem(BaseModel):
     target_pct: float
     min_pct: float | None = None
     max_pct: float | None = None
+
+
+@router.get("/plan/targets")
+def get_targets(db: Session = Depends(get_db)) -> dict:
+    from app.analytics import plano as PL
+    return PL.policy_report(db)
 
 
 @router.put("/plan/targets")

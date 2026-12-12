@@ -22,3 +22,4 @@ node_modules/
 
 # resumo diário do Claude (log local)
 logs/
+docs/tailscale.txt
