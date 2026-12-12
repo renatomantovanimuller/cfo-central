@@ -662,6 +662,31 @@ def reconstruir_razao() -> dict:
 
 # ------------------------------------------------------------------ Life OS: o dia, agenda, tarefas, pessoas
 @mcp.tool()
+def resumo_compacto() -> dict:
+    """O dia em poucas linhas (use primeiro; gasta pouco contexto): quanto dá para gastar, patrimônio, reserva,
+    compromissos de hoje, tarefas pendentes, aniversários da semana, vencimentos de 7 dias e decisões pendentes.
+    Só peça `hoje`, `dre` etc. se precisar de detalhe."""
+    from app.analytics.hoje import today_view
+    with _db() as db:
+        v = today_view(db)
+    inv, vida = v["inventario"], v.get("vida") or {}
+    r = lambda x: None if x is None else round(x)  # noqa: E731 - reais inteiros bastam para um resumo
+    return _plain({
+        "data": v["data"],
+        "dinheiro": {"pode_gastar_hoje": r(inv["pode_gastar_hoje"]), "pode_gastar_mes": r(inv["pode_gastar_mes"]),
+                     "patrimonio": r(inv["patrimonio_liquido"]), "disponivel_1_dia": r(inv["disponivel_1_dia"]),
+                     "reserva_meses": inv["reserva"]["meses"] and round(inv["reserva"]["meses"], 1),
+                     "saude": inv["saude"] and inv["saude"]["nota"]},
+        "agenda_hoje": [f"{x.get('hora') or 'dia todo'} {x['titulo']}" for x in vida.get("agenda_hoje", [])],
+        "tarefas": [f"[{x['id']}] {x['titulo']}" + (" (atrasada)" if x["status"] == "atrasada" else "")
+                    for x in vida.get("tarefas", [])],
+        "aniversarios": [f"{x['data']} {x['titulo']}" for x in vida.get("aniversarios", [])],
+        "vencimentos_7d": [f"{x['data']} {x['descricao']} {r(x['valor'])}" for x in v["proximos_7_dias"]],
+        "decisoes_pendentes": next((m["detalhe"] for m in v["missoes"] if m["id"] == "decisoes" and not m["feito"]), None),
+    })
+
+
+@mcp.tool()
 def hoje() -> dict:
     """Tela Hoje em JSON: missões com XP, dinheiro do dia (pode gastar hoje, reserva, bolsos), novidades,
     ontem, próximos 7 dias e `vida` (compromissos de hoje e amanhã, tarefas pendentes, aniversários da semana)."""

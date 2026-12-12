@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 
-from app.api import routes_ledger, routes_life, routes_reports, routes_system
+from app.api import routes_cron, routes_ledger, routes_life, routes_reports, routes_system
 from app.config.settings import get_settings
 from app.connectors.pluggy.client import PluggyError
 from app.database.migrate import migrate
@@ -78,12 +78,18 @@ def start_scheduler():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    migrate()
+    if get_settings().run_migrations:
+        migrate()
     from app.config.integrations import apply as apply_integrations
     with session_scope() as s:
         apply_integrations(s)
     sched = start_scheduler() if get_settings().scheduler_enabled else None
-    yield
+    mgr = getattr(app.state, "mcp_session_manager", None)
+    if mgr is not None:
+        async with mgr.run():
+            yield
+    else:
+        yield
     if sched:
         sched.shutdown(wait=False)
 
@@ -104,6 +110,48 @@ class Encoder(JSONResponse):
         return json.dumps(data, ensure_ascii=False, allow_nan=False, default=str).encode("utf-8")
 
 
+def _mount_mcp(app: FastAPI) -> None:
+    """MCP por HTTP (streamable, sem estado) em /mcp, para o Claude fora do PC. Só com MCP_TOKEN definido."""
+    token = get_settings().mcp_token
+    if not token:
+        return
+    if len(token) < 32:
+        raise RuntimeError("MCP_TOKEN precisa ter pelo menos 32 caracteres")
+    from starlette.responses import JSONResponse as SJ
+
+    from app.assistant.mcp_server import mcp
+    from app.auth.access import bearer_ok
+    # SQL livre fica só no MCP local (stdio no PC); pela internet, apenas ferramentas com resposta pronta
+    for name in ("consulta_sql", "esquema"):
+        try:
+            mcp.remove_tool(name)
+        except Exception:  # noqa: BLE001 - já removida
+            pass
+    from urllib.parse import urlparse
+
+    from mcp.server.transport_security import TransportSecuritySettings
+    host = urlparse(get_settings().public_url).hostname
+    mcp.settings.transport_security = TransportSecuritySettings(
+        enable_dns_rebinding_protection=bool(host), allowed_hosts=[host, f"{host}:*"] if host else [],
+        allowed_origins=[f"https://{host}"] if host else [])
+    mcp.settings.stateless_http = True
+    mcp.settings.json_response = True
+    mcp.settings.streamable_http_path = "/"
+    mcp._session_manager = None  # um gerenciador novo por app (o do SDK só roda uma vez)
+    inner = mcp.streamable_http_app()
+
+    async def guarded(scope, receive, send):
+        if scope["type"] == "http":
+            req = Request(scope)
+            if not bearer_ok(req, token):
+                await SJ({"detail": "token MCP inválido"}, status_code=401)(scope, receive, send)
+                return
+        await inner(scope, receive, send)
+
+    app.mount("/mcp", guarded)
+    app.state.mcp_session_manager = mcp.session_manager
+
+
 def create_app() -> FastAPI:
     app = FastAPI(title="CFO Central", version="1.0", lifespan=lifespan, default_response_class=Encoder)
     app.include_router(routes_system.public)
@@ -111,6 +159,10 @@ def create_app() -> FastAPI:
     app.include_router(routes_ledger.router)
     app.include_router(routes_reports.router)
     app.include_router(routes_life.router)
+    app.include_router(routes_cron.router)
+    from app.auth.access import AccessGuard
+    app.add_middleware(AccessGuard)
+    _mount_mcp(app)
 
     @app.exception_handler(PluggyError)
     async def pluggy_error(_: Request, exc: PluggyError):
