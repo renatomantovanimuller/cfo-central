@@ -4,12 +4,12 @@ import { QueryState } from "../components/QueryState";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
-import { CategoryOptions, Chip, Money, Panel, useCategories, useToast } from "../components/ui";
+import { CategoryPicker } from "../components/CategoryPicker";
+import { Chip, Money, Panel, useToast } from "../components/ui";
 import { brl, date, prettyName } from "../format";
 
 export default function Merchants() {
   const nav = useNavigate();
-  const cats = useCategories();
   const [filter, setFilter] = useState("");
   const [months, setMonths] = useState(12);
   const q = useQuery({ queryKey: ["merchants", months], queryFn: () => api<any[]>(`/api/merchants?months=${months}`) });
@@ -29,7 +29,7 @@ export default function Merchants() {
         <div className="segmented">{[3, 12, 24].map((x) => <button key={x} className={months === x ? "on" : ""} onClick={() => setMonths(x)}>{x}m</button>)}</div>
       </>}>
       <div className="table-wrap">
-        <table className="table">
+        <table className="table cards-sm">
           <thead><tr><th>Nome</th><th>Documento</th><th className="num">Lançamentos</th><th className="num">Ticket médio</th>
             <th className="num">Total</th><th className="num">% dos gastos</th><th>Último</th><th>Categoria padrão</th></tr></thead>
           <tbody>
@@ -38,18 +38,16 @@ export default function Merchants() {
                 <td title={m.name}><div className="strong">{prettyName(m.name)}</div>
                   {m.cnae && <div className="small muted" title={`CNAE ${m.cnae} (${m.cnae_source === "receita" ? "consulta do CNPJ" : "Pluggy"})`}>
                     {m.cnae_desc ?? (m.cnae_ramo ? `${m.cnae_ramo} · CNAE ${m.cnae}` : `CNAE ${m.cnae}`)}</div>}</td>
-                <td className="soft small">{m.doc ? (m.doc.length === 14 ? "CNPJ " : "CPF ") + m.doc : "—"}</td>
-                <td className="num">{m.count}</td>
-                <td><Money v={m.avg_ticket} /></td>
-                <td><Money v={m.total} /></td>
-                <td className="num soft">{total && m.total < 0 ? ((m.total / total) * 100).toFixed(1).replace(".", ",") + "%" : ""}</td>
-                <td className="soft">{date(m.last)}</td>
-                <td onClick={(e) => e.stopPropagation()}>
-                  <select className="select inline" value={m.category_origin === "user" ? m.category_id ?? "" : ""}
-                    onChange={(e) => patch.mutate({ id: m.id, body: { default_category_id: e.target.value } })}>
-                    <option value="">{m.category ? `Automático: ${m.category}` : "Automático"}</option>
-                    {cats.data && <CategoryOptions cats={cats.data} />}
-                  </select>
+                <td className="soft small hide-sm">{m.doc ? (m.doc.length === 14 ? "CNPJ " : "CPF ") + m.doc : "—"}</td>
+                <td className="num" data-label="Lançamentos">{m.count}</td>
+                <td data-label="Ticket médio"><Money v={m.avg_ticket} /></td>
+                <td data-label="Total"><Money v={m.total} /></td>
+                <td className="num soft hide-sm">{total && m.total < 0 ? ((m.total / total) * 100).toFixed(1).replace(".", ",") + "%" : ""}</td>
+                <td className="soft hide-sm">{date(m.last)}</td>
+                <td className="cell-wide" data-label="Categoria padrão" onClick={(e) => e.stopPropagation()}>
+                  <CategoryPicker variant="inline" value={m.category_origin === "user" ? m.category_id ?? "" : ""}
+                    clearLabel={m.category ? `Automático: ${m.category}` : "Automático"}
+                    onChange={(v) => patch.mutate({ id: m.id, body: { default_category_id: v } })} />
                   {m.category_origin === "user" && <Chip tone="green">sua escolha</Chip>}
                 </td>
               </tr>

@@ -9,6 +9,8 @@ import { Trash2 } from "lucide-react";
 import { api } from "../api";
 import { Chip, Money, Panel, useToast } from "../components/ui";
 import { EmailForm, PluggyForm } from "../components/Integrations";
+import { BenefitsPanel } from "../components/Benefits";
+import { PushPanel } from "../components/PushPanel";
 import { DEMO } from "../demo";
 import { brl, date, dateTime, parseBRL, pct } from "../format";
 
@@ -57,7 +59,7 @@ export default function SettingsPage() {
             <button className="btn sm ghost" onClick={() => setEditMail(true)}>Alterar</button></p>
         ) : (
           <>
-            {!alerts.data?.configurado && <p className="note" style={{ marginTop: 0 }}>Opcional. Sem e-mail, os alertas continuam na tela de Revisão.</p>}
+            {!alerts.data?.configurado && <p className="note" style={{ marginTop: 0 }}>Opcional. Sem e-mail, os alertas continuam na tela de Revisão e, se ativadas, nas notificações do celular.</p>}
             <EmailForm />
           </>
         )}
@@ -65,14 +67,18 @@ export default function SettingsPage() {
           <tr key={i}><td className="soft small">{dateTime(n.em)}</td><td>{n.assunto}</td><td>{n.status === "sent" ? <Chip tone="green">enviado</Chip> : <Chip tone="red">erro</Chip>}</td></tr>))}</tbody></table>}
       </Panel>
 
+      <PushPanel hour={alerts.data?.horario} />
+
+      <BenefitsPanel />
+
       <Panel title="Contas" hint="apelidos e o que entra no patrimônio" flush>
-        <table className="table"><thead><tr><th>Conta</th><th>Apelido</th><th>Finalidade</th><th>No patrimônio</th></tr></thead>
+        <table className="table cards-sm"><thead><tr><th>Conta</th><th>Apelido</th><th>Finalidade</th><th>No patrimônio</th></tr></thead>
           <tbody>{accounts.map((a: any) => (
             <tr key={a.id}><td>{a.name} <span className="muted small">{a.inst}</span></td>
-              <td><AutoSaveText value={a.nickname ?? ""} placeholder={a.name} ariaLabel={`Apelido de ${a.name}`} onSave={(v) => saveAcc(a.id, { nickname: v })} /></td>
-              <td><AutoSaveSelect value={a.purpose ?? ""} onSave={(v) => saveAcc(a.id, { purpose: v })}>
+              <td data-label="Apelido"><AutoSaveText value={a.nickname ?? ""} placeholder={a.name} ariaLabel={`Apelido de ${a.name}`} onSave={(v) => saveAcc(a.id, { nickname: v })} /></td>
+              <td data-label="Finalidade"><AutoSaveSelect value={a.purpose ?? ""} onSave={(v) => saveAcc(a.id, { purpose: v })}>
                 <option value="">—</option><option value="corrente">Dia a dia</option><option value="reserva">Reserva</option><option value="cartao">Cartão principal</option><option value="outro">Outro</option></AutoSaveSelect></td>
-              <td><AutoSaveCheck checked={!!a.include_in_net_worth} ariaLabel="Incluir no patrimônio" onSave={(v) => saveAcc(a.id, { include_in_net_worth: v })} /></td>
+              <td data-label="No patrimônio"><AutoSaveCheck checked={!!a.include_in_net_worth} ariaLabel="Incluir no patrimônio" onSave={(v) => saveAcc(a.id, { include_in_net_worth: v })} /></td>
             </tr>))}</tbody></table>
       </Panel>
       <Panel title="Ativos e classificação" hint="corrija classe, ticker ou proxy de risco; sua escolha não é sobrescrita" flush>

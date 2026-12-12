@@ -117,7 +117,8 @@ def system_reviews(s: Session) -> list[ReviewCandidate]:
     # duplicidade: mesma conta, mesmo valor, mesma descrição, mesma data, ids diferentes
     dup = s.execute(select(FinancialEvent.account_id, FinancialEvent.competence_date, FinancialEvent.amount,
                            FinancialEvent.description, FinancialEvent.source_id)
-                    .where(FinancialEvent.is_removed.is_(False), FinancialEvent.competence_date >= since,
+                    .where(FinancialEvent.is_removed.is_(False), FinancialEvent.event_type != "IGNORE",
+                           FinancialEvent.competence_date >= since,
                            # pendente gêmeo de um efetivado já foi descartado do razão: não é duplicidade
                            or_(FinancialEvent.rule_id.is_(None),
                                FinancialEvent.rule_id.not_in([SUPERSEDED, STALE])))).all()

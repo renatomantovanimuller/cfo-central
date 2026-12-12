@@ -10,6 +10,7 @@ import { Layout, MonthProvider } from "./components/Layout";
 import { ToastProvider } from "./components/ui";
 import Dashboard from "./pages/Dashboard";
 import Ledger from "./pages/Ledger";
+import Spending from "./pages/Spending";
 import Dre from "./pages/Dre";
 import DreGerencial from "./pages/DreGerencial";
 import Dfc from "./pages/Dfc";
@@ -28,6 +29,7 @@ import ImpostoRenda from "./pages/ImpostoRenda";
 import Patrimony from "./pages/Patrimony";
 import Today from "./pages/Today";
 import { useOnboarding } from "./hooks/useOnboarding";
+import { registerServiceWorker } from "./push";
 
 const qc = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 15_000 } } });
 
@@ -84,6 +86,7 @@ function Gate() {
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="painel" element={<Dashboard />} />
+          <Route path="gastos" element={<Spending />} />
           <Route path="dre" element={<Dre />} />
           <Route path="dre-gerencial" element={<DreGerencial />} />
           <Route path="dfc" element={<Dfc />} />
@@ -129,4 +132,4 @@ const render = () => ReactDOM.createRoot(document.getElementById("root")!).rende
 );
 
 if (DEMO) installDemo().then(render);
-else render();
+else { render(); registerServiceWorker(); }

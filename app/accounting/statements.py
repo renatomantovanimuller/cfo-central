@@ -22,14 +22,15 @@ SUBTOTALS = [
     ("margem_essenciais", "Margem após essenciais", ["receita_liquida", "essenciais"]),
     ("resultado_operacional", "Resultado operacional", ["margem_essenciais", "estilo_vida", "terceiros", "nao_classificado"]),
     ("resultado_liquido", "Resultado recorrente (poupança)", ["resultado_operacional", "receitas_financeiras", "despesas_financeiras"]),
-    ("resultado_total", "Resultado total", ["resultado_liquido", "extraordinarios", "entradas_a_classificar"]),
+    ("resultado_total", "Resultado total", ["resultado_liquido", "receitas_eventuais", "extraordinarios",
+                                              "entradas_a_classificar"]),
 ]
 # "Despesas" em todas as telas = linhas abaixo da receita líquida (impostos sobre a renda já saem da receita),
 # de modo que receita líquida − despesas + receitas financeiras = resultado recorrente
 SPENDING_LINES = ["essenciais", "estilo_vida", "terceiros", "nao_classificado", "despesas_financeiras"]
 DRE_ORDER = ["receita_operacional", "outras_receitas", "impostos_renda", "receita_liquida", "essenciais",
              "margem_essenciais", "estilo_vida", "terceiros", "nao_classificado", "resultado_operacional",
-             "receitas_financeiras", "despesas_financeiras", "resultado_liquido", "extraordinarios",
+             "receitas_financeiras", "despesas_financeiras", "resultado_liquido", "receitas_eventuais", "extraordinarios",
              "entradas_a_classificar", "resultado_total"]
 
 
@@ -43,7 +44,8 @@ def _events_frame(s: Session, start: date, end: date, types: set[str] | None = N
     col = getattr(FinancialEvent, date_col)
     q = (select(FinancialEvent.source_id, FinancialEvent.amount, FinancialEvent.event_type,
                 FinancialEvent.category_id, col.label("d"), Account.type.label("acc_type"))
-         .join(Account, Account.id == FinancialEvent.account_id)
+         # outer: eventos sem conta (benefício VR/VA informado) entram na DRE, nunca no caixa (bank_only)
+         .outerjoin(Account, Account.id == FinancialEvent.account_id)
          .where(FinancialEvent.is_removed.is_(False), col >= start, col <= end,
                 # pendente duplicado (já efetivado com outro id) ou velho sem efetivação nunca foi dinheiro
                 or_(FinancialEvent.rule_id.is_(None), FinancialEvent.rule_id.not_in([SUPERSEDED, STALE]))))
