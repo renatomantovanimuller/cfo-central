@@ -6,7 +6,8 @@ import { reviewSummary } from "./reviewBadge";
 import { useOnboarding } from "../hooks/useOnboarding";
 import {
   ArrowLeftRight, BookOpen, ClipboardList, CalendarRange, ChevronLeft, ChevronRight, CreditCard, Download, Eye, EyeOff, FileSpreadsheet, Gauge,
-  Inbox, Landmark, Layers, LineChart, ListTree, LogOut, Menu, PieChart, PlugZap, Receipt, RefreshCw, Scale, Settings2, ShieldCheck, Store, Wand2, X,
+  Inbox, Landmark, Layers, LineChart, ListTree, LogOut, Menu, PieChart, PlugZap, Receipt, RefreshCw, Scale, Settings2, ShieldCheck, Store, Sun, Wallet,
+  Wand2, X,
 } from "lucide-react";
 import { api } from "../api";
 import { addMonth, dateTime, monthLabel, monthLong, thisMonth } from "../format";
@@ -40,7 +41,8 @@ export function MonthProvider({ children }: { children: ReactNode }) {
 
 // ordem pensada para o uso diário: primeiro o que pede ação (Revisão), depois os números, por fim a configuração
 const NAV: { group: string; items: { to: string; label: string; icon: any; badge?: boolean; hint?: string }[] }[] = [
-  { group: "Visão", items: [{ to: "/", label: "Painel", icon: Gauge }, { to: "/revisao", label: "Revisão", icon: Inbox, badge: true },
+  { group: "Visão", items: [{ to: "/", label: "Hoje", icon: Sun, hint: "O que saber e fazer ao começar o dia" },
+    { to: "/painel", label: "Painel", icon: Gauge }, { to: "/revisao", label: "Revisão", icon: Inbox, badge: true },
     { to: "/gastos", label: "Gastos", icon: PieChart, hint: "Para onde vai o dinheiro: categorias, calendário, comerciantes" },
     { to: "/razao", label: "Lançamentos", icon: Layers }] },
   { group: "Resultados", items: [
@@ -52,6 +54,7 @@ const NAV: { group: string; items: { to: string; label: string; icon: any; badge
     { to: "/categorias", label: "Categorias e orçamento", icon: ListTree },
     { to: "/comerciantes", label: "Comerciantes", icon: Store }, { to: "/regras", label: "Regras", icon: Wand2 } ] },
   { group: "Patrimônio", items: [
+    { to: "/patrimonio", label: "Patrimônio e bolsos", icon: Wallet, hint: "Onde está cada real, bolsos, de onde veio a variação e projeção" },
     { to: "/carteira", label: "Carteira", icon: LineChart }, { to: "/cartoes", label: "Cartões", icon: CreditCard },
     { to: "/planejamento", label: "Planejamento", icon: CalendarRange }, { to: "/imposto-de-renda", label: "Imposto de renda", icon: Receipt } ] },
   { group: "Sistema", items: [
@@ -59,18 +62,18 @@ const NAV: { group: string; items: { to: string; label: string; icon: any; badge
 ];
 
 /** Atalhos do celular: o uso diário em quatro toques; o resto fica no menu "Mais". */
-const TABBAR = [{ to: "/", label: "Painel", icon: Gauge }, { to: "/gastos", label: "Gastos", icon: PieChart },
+const TABBAR = [{ to: "/", label: "Hoje", icon: Sun }, { to: "/gastos", label: "Gastos", icon: PieChart },
   { to: "/carteira", label: "Carteira", icon: LineChart }, { to: "/revisao", label: "Revisão", icon: Inbox }];
 
 const TITLES: Record<string, string> = {
-  "/": "Painel", "/gastos": "Gastos", "/dre": "Resultado do mês (DRE)", "/dre-gerencial": "Resultado gerencial", "/dfc": "Fluxo de caixa", "/balanco": "Balanço patrimonial",
+  "/": "Hoje", "/painel": "Painel", "/gastos": "Gastos", "/dre": "Resultado do mês (DRE)", "/dre-gerencial": "Resultado gerencial", "/dfc": "Fluxo de caixa", "/balanco": "Balanço patrimonial",
   "/razao": "Lançamentos", "/categorias": "Categorias e orçamento", "/comerciantes": "Comerciantes", "/regras": "Regras de classificação",
-  "/revisao": "Revisão", "/carteira": "Carteira", "/cartoes": "Cartões", "/planejamento": "Planejamento",
+  "/revisao": "Revisão", "/patrimonio": "Patrimônio e bolsos", "/carteira": "Carteira", "/cartoes": "Cartões", "/planejamento": "Planejamento",
   "/conexoes": "Conexões", "/config": "Configurações", "/saude": "Saúde dos dados", "/imposto-de-renda": "Imposto de renda",
 };
 /** Telas que leem uma janela de meses (as demais usam só o mês). */
 const WINDOWED = new Set(["/gastos", "/razao"]);
-const MONTHLESS = new Set(["/balanco", "/regras", "/revisao", "/carteira", "/cartoes", "/planejamento", "/conexoes", "/config", "/comerciantes", "/saude", "/imposto-de-renda"]);
+const MONTHLESS = new Set(["/", "/patrimonio", "/balanco", "/regras", "/revisao", "/carteira", "/cartoes", "/planejamento", "/conexoes", "/config", "/comerciantes", "/saude", "/imposto-de-renda"]);
 
 export function Layout() {
   const { month, setMonth, win, setWin, start } = useMonth();
