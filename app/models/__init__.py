@@ -9,3 +9,4 @@ from app.models.registry import (AccountSetting, AllocationTarget, AppSetting, A
                                  RecurringRule)
 from app.models.ledger import (CardPaymentLink, DailyNetWorth, EventOverride, EventType,  # noqa: F401
                                FinancialEvent, InternalTransfer, LedgerAudit, ReviewItem)
+from app.models.life import AgendaEvent, LifeTask, Person, TaskCompletion  # noqa: F401

@@ -209,6 +209,18 @@ def today_view(s: Session) -> dict:
            "bolsos_vazios": all(b["valor"] == 0 for b in bk["bolsos"]),
            "bolsos_com_dinheiro": sum(1 for b in goal_buckets if b["valor"] > 0), "ultima_sincronizacao": last_sync}
     missions = _missions(s, st, today, ctx)
+    from app.life.service import life_today
+    try:
+        vida = life_today(s)
+    except Exception:  # noqa: BLE001 - módulo novo nunca derruba a tela do dia
+        vida = None
+    if vida is not None:
+        pend, feitas = len(vida["tarefas"]), vida["tarefas_feitas_hoje"]
+        if pend or feitas:
+            missions.insert(0, {"id": "tarefas", "titulo": "Cumprir as tarefas e rotinas do dia",
+                                "detalhe": f"{feitas} feita(s), {pend} pendente(s)" if pend else f"{feitas} feita(s) hoje",
+                                "xp": vida["xp_tarefas_hoje"] or 10, "feito": pend == 0, "link": "/tarefas",
+                                "tipo": "diaria", "progresso": feitas / (feitas + pend) if (feitas + pend) else None})
     done_today = today.isoformat() in st.get("checkins", [])
     xp_total = int(st.get("xp_total", 0))
     a, b = month_bounds(month_key(today))
@@ -217,7 +229,7 @@ def today_view(s: Session) -> dict:
         "sequencia": streak(st.get("checkins", []), today), "xp_total": xp_total,
         "nivel": xp_total // XP_PER_LEVEL + 1, "xp_no_nivel": xp_total % XP_PER_LEVEL, "xp_por_nivel": XP_PER_LEVEL,
         "xp_disponivel": sum(m["xp"] for m in missions if m["feito"]) if not done_today else 0,
-        "missoes": missions, "novidades": ctx["novidades"], "ontem": yesterday(s, today),
+        "vida": vida, "missoes": missions, "novidades": ctx["novidades"], "ontem": yesterday(s, today),
         "proximos_7_dias": upcoming(s, today),
         "inventario": {
             "patrimonio_liquido": round(pos["totals"]["net_worth"], 2),

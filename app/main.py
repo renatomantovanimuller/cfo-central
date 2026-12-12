@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 
-from app.api import routes_ledger, routes_reports, routes_system
+from app.api import routes_ledger, routes_life, routes_reports, routes_system
 from app.config.settings import get_settings
 from app.connectors.pluggy.client import PluggyError
 from app.database.migrate import migrate
@@ -110,6 +110,7 @@ def create_app() -> FastAPI:
     app.include_router(routes_system.router)
     app.include_router(routes_ledger.router)
     app.include_router(routes_reports.router)
+    app.include_router(routes_life.router)
 
     @app.exception_handler(PluggyError)
     async def pluggy_error(_: Request, exc: PluggyError):

@@ -17,7 +17,7 @@ import os
 import re
 import sys
 from contextlib import contextmanager
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Iterator, Literal
 
@@ -658,6 +658,106 @@ def sincronizar(completo: bool = False) -> dict:
 def reconstruir_razao() -> dict:
     """Reprocessa conciliação, categorização, revisões e snapshots (sem chamar a Pluggy)."""
     return _rebuild()
+
+
+# ------------------------------------------------------------------ Life OS: o dia, agenda, tarefas, pessoas
+@mcp.tool()
+def hoje() -> dict:
+    """Tela Hoje em JSON: missões com XP, dinheiro do dia (pode gastar hoje, reserva, bolsos), novidades,
+    ontem, próximos 7 dias e `vida` (compromissos de hoje e amanhã, tarefas pendentes, aniversários da semana)."""
+    from app.analytics.hoje import today_view
+    with _db() as db:
+        return _plain(today_view(db))
+
+
+@mcp.tool()
+def agenda(de: str | None = None, ate: str | None = None, incluir_dinheiro: bool = True) -> dict:
+    """Agenda unificada de `de` a `ate` (AAAA-MM-DD; padrão: hoje + 14 dias): compromissos, aniversários,
+    tarefas com data e, se `incluir_dinheiro`, faturas e contas fixas. Cada item tem `tipo`."""
+    from app.life.service import agenda as A
+    from app.utils.time import today_brt
+    a = date.fromisoformat(de) if de else today_brt()
+    b = date.fromisoformat(ate) if ate else a + timedelta(days=14)
+    with _db() as db:
+        return _plain({"de": a, "ate": b, "itens": A(db, a, b, incluir_dinheiro)})
+
+
+@mcp.tool()
+def adicionar_compromisso(titulo: str, data: str, hora: str | None = None, hora_fim: str | None = None,
+                          local: str | None = None, area: str = "pessoal",
+                          recorrencia: Literal["none", "daily", "weekly", "monthly", "yearly"] = "none",
+                          intervalo: int = 1, notas: str | None = None) -> dict:
+    """Cria um compromisso na agenda. `data` AAAA-MM-DD, `hora` HH:MM (vazio = dia inteiro).
+    `area`: pessoal, casa, trabalho, saude, financas, familia, estudos."""
+    from app.life.service import create_event, event_dict
+    with _db() as db:
+        try:
+            e = create_event(db, {"titulo": titulo, "data": data, "hora": hora, "hora_fim": hora_fim, "local": local,
+                                  "area": area, "recorrencia": recorrencia, "intervalo": intervalo, "notas": notas},
+                             source=ACTOR)
+        except ValueError as ex:
+            return _err(str(ex))
+        return _plain(event_dict(e))
+
+
+@mcp.tool()
+def tarefas() -> dict:
+    """Quadro de tarefas: `hoje` (atrasadas + do dia), `proximas`, `sem_data`, `rotinas` e `concluidas` recentes."""
+    from app.life.service import tasks_board
+    with _db() as db:
+        return _plain(tasks_board(db))
+
+
+@mcp.tool()
+def adicionar_tarefa(titulo: str, data: str | None = None, area: str = "pessoal", prioridade: int = 2,
+                     recorrencia: Literal["none", "daily", "weekly", "monthly", "yearly"] = "none",
+                     intervalo: int = 1, notas: str | None = None) -> dict:
+    """Cria tarefa ou rotina. Rotina = `recorrencia` diferente de none (ex.: lavar roupa a cada 4 dias =
+    daily + intervalo 4). `prioridade` 1 alta, 2 normal, 3 baixa."""
+    from app.life.service import create_task, task_dict
+    from app.utils.time import today_brt
+    with _db() as db:
+        try:
+            t = create_task(db, {"titulo": titulo, "data": data, "area": area, "prioridade": prioridade,
+                                 "recorrencia": recorrencia, "intervalo": intervalo, "notas": notas}, source=ACTOR)
+        except ValueError as ex:
+            return _err(str(ex))
+        return _plain(task_dict(t, today_brt()))
+
+
+@mcp.tool()
+def concluir_tarefa(id: int) -> dict:
+    """Marca a tarefa como feita (rotina: registra hoje e agenda a próxima). Use `tarefas` para achar o id."""
+    from app.life.service import complete_task
+    from app.models import LifeTask
+    with _db() as db:
+        t = db.get(LifeTask, id)
+        if t is None:
+            return _err(f"tarefa {id} não existe")
+        return _plain(complete_task(db, t))
+
+
+@mcp.tool()
+def pessoas() -> list[dict]:
+    """Pessoas cadastradas, ordenadas pelo próximo aniversário (com dias que faltam e idade, se o ano for conhecido)."""
+    from app.life.service import people_list
+    with _db() as db:
+        return _plain(people_list(db))
+
+
+@mcp.tool()
+def adicionar_pessoa(nome: str, aniversario: str | None = None, relacao: str | None = None,
+                     prioridade: Literal["alta", "normal"] = "normal", notas: str | None = None) -> dict:
+    """Cadastra alguém. `aniversario`: AAAA-MM-DD, DD/MM/AAAA ou DD/MM (sem ano). Prioridade alta avisa na véspera."""
+    from app.life.service import create_person, person_dict
+    from app.utils.time import today_brt
+    with _db() as db:
+        try:
+            p = create_person(db, {"nome": nome, "aniversario": aniversario, "relacao": relacao,
+                                   "prioridade": prioridade, "notas": notas})
+        except ValueError as ex:
+            return _err(str(ex))
+        return _plain(person_dict(p, today_brt()))
 
 
 def main() -> None:
