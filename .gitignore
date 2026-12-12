@@ -21,3 +21,5 @@ node_modules/
 !.env.example
 
 docs/tailscale.txt
+# resumo diário do Claude (log local)
+logs/

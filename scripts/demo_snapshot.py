@@ -50,7 +50,8 @@ def main(out: str) -> None:
                   "/api/balance", "/api/cards", "/api/portfolio", "/api/portfolio/realized", "/api/planning",
                   "/api/portfolio/performance", "/api/portfolio/income", "/api/portfolio/rebalance",
                   "/api/rules", "/api/data-health", "/api/assets", "/api/manual-assets", "/api/alerts/status",
-                  "/api/financial-health", "/api/merchants/enrichment", "/api/patrimony", "/api/buckets", "/api/today"):
+                  "/api/financial-health", "/api/merchants/enrichment", "/api/patrimony", "/api/buckets", "/api/today",
+                  "/api/guide"):
             get(p)
         get("/api/patrimony/bridge", months=12)
         get("/api/patrimony/evolution", months=12)
